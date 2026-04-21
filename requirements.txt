@@ -1,0 +1,42 @@
+# === LangChain 核心框架 ===
+# 构建 RAG 管道、Agent 逻辑以及基础工具调用
+langchain>=0.1.0
+langchain-community>=0.0.10
+langchain-core>=0.1.10
+
+# === 大语言模型 (LLM) 接口 ===
+# 兼容 OpenAI 格式的客户端，用于调用 DeepSeek/Qwen 等模型
+langchain-openai>=0.0.2
+
+# === 向量表示 (Embedding) 模型支持 ===
+# 用于加载本地的 BGE-M3 模型，底层依赖 sentence-transformers
+langchain-huggingface>=0.0.1
+sentence-transformers>=2.2.2
+
+# === 向量数据库与混合检索 ===
+# FAISS 向量检索库，用于高并发检索。如果有 GPU 可替换为 faiss-gpu
+faiss-cpu>=1.7.4
+# BM25 稀疏检索算法库，用于与 FAISS 进行双路召回 (混合检索)
+rank_bm25>=0.2.2
+
+# === 评估模块 ===
+# Ragas 框架及其依赖的数据处理库，用于自动化打分
+ragas>=0.1.0
+pandas>=2.0.0
+datasets>=2.14.0
+
+# === 文档解析与处理 ===
+# TextLoader 和 DirectoryLoader 需要的基础文本解析库
+unstructured>=0.12.0
+# PyPDFLoader 解析 PDF 所需的库
+pypdf>=4.0.0
+
+# === 工程辅助工具 ===
+# 用于读取 .env 文件中的 API Key 等配置
+python-dotenv>=1.0.0
+# 用于在国内网络环境下极速下载 BAAI/bge-m3 等模型
+modelscope>=1.11.0
+
+# === 缓存与性能优化 ===
+# 用于 Redis 语义缓存，依赖 Redis Stack 环境
+redis>=5.0.0
