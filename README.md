@@ -8,7 +8,7 @@
 面向工程文档（土木、建筑、结构规范等）的生产级 RAG 系统。核心是一个**自定义的 LangGraph StateGraph**，由单一主 LLM 驱动，自主决策是否检索、评估结果质量、失败时重写查询，最终生成有依据的回答。
 
 <p align="center">
-  <img src="video/demo.gif" alt="系统演示" width="90%">
+  <video src="video/demo.mp4" controls width="100%" alt="系统演示"></video>
 </p>
 
 ## 特性
@@ -39,6 +39,7 @@
 ```
 
 流程：
+
 1. **decide_retrieval** — LLM 绑定了 `retrieve` 工具，看问题决定要不要检索
 2. **retrieve** — 混合检索（稠密 + BM25 + 重排），产出 context
 3. **grade_documents** — LLM 判断检索结果够不够回答，YES 或 NO
@@ -49,19 +50,19 @@
 
 ## 技术栈
 
-| 类别 | 技术 |
-|---|---|
-| 向量库 | Milvus 2.5 / FAISS (fallback) |
-| 嵌入模型 | BAAI/bge-m3 (1024维, FP16) |
-| 重排模型 | BAAI/bge-reranker-v2-m3 |
+| 类别       | 技术                                              |
+| ---------- | ------------------------------------------------- |
+| 向量库     | Milvus 2.5 / FAISS (fallback)                     |
+| 嵌入模型   | BAAI/bge-m3 (1024维, FP16)                        |
+| 重排模型   | BAAI/bge-reranker-v2-m3                           |
 | Agent 框架 | LangGraph StateGraph + tool calling + MemorySaver |
-| LLM | deepseek-chat (OpenAI 兼容接口) |
-| 语义缓存 | Redis Stack (向量相似度匹配) |
-| 文档预处理 | MarkItDown → 混合切分 (保留结构) |
-| 评估 | RAGAS (四项指标) |
-| API | FastAPI (Async SSE 流式) |
-| 前端 | Vanilla JS + TailwindCSS |
-| 部署 | Docker Compose (etcd + MinIO + Milvus + Redis) |
+| LLM        | deepseek-chat (OpenAI 兼容接口)                   |
+| 语义缓存   | Redis Stack (向量相似度匹配)                      |
+| 文档预处理 | MarkItDown → 混合切分 (保留结构)                 |
+| 评估       | RAGAS (四项指标)                                  |
+| API        | FastAPI (Async SSE 流式)                          |
+| 前端       | Vanilla JS + TailwindCSS                          |
+| 部署       | Docker Compose (etcd + MinIO + Milvus + Redis)    |
 
 ## 检索管线
 
@@ -135,12 +136,12 @@ static/index.html           # Web UI
 
 四种配置消融对比：
 
-| 配置 | 检索 | 重排 | Agent | 缓存 |
-|---|---|---|---|---|
-| baseline | 稠密 k=5 | — | — | — |
-| rerank | 稠密 k=10 | ✓ | — | — |
-| hybrid | 稠密 + BM25 | ✓ | — | — |
-| **full** | 稠密 + BM25 | ✓ | **Agentic RAG** | Redis |
+| 配置           | 检索        | 重排 | Agent                 | 缓存  |
+| -------------- | ----------- | ---- | --------------------- | ----- |
+| baseline       | 稠密 k=5    | —   | —                    | —    |
+| rerank         | 稠密 k=10   | ✓   | —                    | —    |
+| hybrid         | 稠密 + BM25 | ✓   | —                    | —    |
+| **full** | 稠密 + BM25 | ✓   | **Agentic RAG** | Redis |
 
 ```bash
 python eval/run.py --config full --limit 10
