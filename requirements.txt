@@ -8,6 +8,15 @@ langchain-core>=0.1.10
 # 兼容 OpenAI 格式的客户端，用于调用 DeepSeek/Qwen 等模型
 langchain-openai>=0.0.2
 
+# === NumPy 兼容性约束 ===
+# torch 2.5+ 需要 NumPy 1.x 兼容层
+numpy<2
+
+# === 深度学习框架 (PyTorch + CUDA) ===
+# torch 通过 setup.bat 从 PyTorch 官方 cu121 index 安装
+# 此处仅声明最低版本约束
+torch>=2.4.0
+
 # === 向量表示 (Embedding) 模型支持 ===
 # 用于加载本地的 BGE-M3 模型，底层依赖 sentence-transformers
 langchain-huggingface>=0.0.1
@@ -39,4 +48,37 @@ modelscope>=1.11.0
 
 # === 缓存与性能优化 ===
 # 用于 Redis 语义缓存，依赖 Redis Stack 环境
-redis>=5.0.0
+redis>=4.0.0,<5
+
+# === Agent 框架 (LangGraph) ===
+# 用于构建带状态机、多管道路由的原生智能体
+langgraph>=0.6.0
+
+# retriever.py 依赖 langchain 0.1 兼容包 (ContextualCompressionRetriever, CrossEncoderReranker)
+langchain-classic>=0.0.10
+
+# document_processor.py 依赖独立的分割器包
+langchain-text-splitters>=0.0.1
+
+# === 分布式向量数据库 (Milvus) ===
+# 用于海量向量存储与元数据过滤 (简历核心亮点)
+pymilvus>=2.3.0
+langchain-milvus>=0.1.0
+
+# === 多模态文档预处理 (ETL) ===
+# 微软开源的解析神器，将 PDF/Word/Excel 统一转为结构清晰的 Markdown
+# 注意: PyPI 上的 markitdown 需 Python>=3.10，当前项目使用本地拷贝
+# 安装方式: pip install ./markitdown
+
+# === 异步微服务 API ===
+# 满足高并发与流式响应 (SSE) 的网关层框架
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+
+# === Token 计数与监控 ===
+# 用于精确统计 Tokens 数量、估算 API 调用费用
+tiktoken>=0.5.0
+
+# === 生产安全防护 ===
+# 频率限制，防止 API 滥用
+slowapi>=0.1.9

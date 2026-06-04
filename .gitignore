@@ -30,9 +30,29 @@ wheels/
 *.log
 rag_product_access.log
 
+# 图片文件
+*.png
+*.jpg
+*.jpeg
+*.gif
+!video/demo.gif
+*.bmp
+*.ico
+*.svg
+*.webp
+*.mp4
+# 模型权重文件
+*.pt
+*.pth
+*.bin
+*.onnx
+*.safetensors
 # ========================================================
 # 核心数据与大文件忽略 (仅保留目录结构，不提交内容)
 # ========================================================
+
+# 评估数据（可能包含内嵌 git 仓库）
+eval/*/
 
 # 数据集目录：忽略所有文件，但保留 .gitkeep
 dataset/*
@@ -42,6 +62,7 @@ data/*
 # 文档目录：忽略所有 PDF/TXT 等源文件，但保留 .gitkeep
 docs/*
 !docs/.gitkeep
+
 
 # 向量索引目录：忽略 FAISS 产生的二进制文件，但保留 .gitkeep
 faiss_index/*
@@ -56,6 +77,18 @@ cache/*
 !cache/.gitkeep
 
 # ========================================================
+
+# 运行时日志
+logs/
+
+# 个人开发配置
+.claude/
+
+# PDF 文件（源文档，非代码）
+*.pdf
+
+# 无用的空文件
+/2.4.0
 
 # IDE 配置
 .vscode/

@@ -4,7 +4,7 @@ import hashlib
 import torch
 from typing import List, Dict, Any
 from langchain_core.documents import Document
-from langchain_community.vectorstores import FAISS
+from langchain_community.vectorstores import Milvus
 from langchain_huggingface import HuggingFaceEmbeddings
 try:
     from modelscope import snapshot_download
@@ -12,27 +12,39 @@ except ImportError:
     print("Please install modelscope: pip install modelscope")
 
 class VectorStoreManager:
-    def __init__(self, model_name: str = "BAAI/bge-m3", store_dir: str = "./faiss_index", local_model_dir: str = "./model", use_fp16: bool = False, use_onnx: bool = False):
+    def __init__(self, model_name: str = "BAAI/bge-m3",
+                 store_dir: str = "./faiss_index",
+                 local_model_dir: str = "./model",
+                 use_fp16: bool = False,
+                 use_onnx: bool = False,
+                 use_milvus: bool = True,
+                 milvus_host: str = "localhost",
+                 milvus_port: str = "19530",
+                 milvus_collection: str = "engineering_docs"):
         self.model_name = model_name
         self.store_dir = store_dir
         self.local_model_dir = local_model_dir
         self.use_fp16 = use_fp16
         self.use_onnx = use_onnx
-        
+        self.use_milvus = use_milvus
+        self.milvus_host = milvus_host
+        self.milvus_port = milvus_port
+        self.milvus_collection = milvus_collection
+
         # 从魔搭社区下载/加载本地模型
         self._ensure_local_model()
-        
+
         # 强制使用 GPU 如果可用
         import torch
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"🔧 [硬件检测] 正在使用 {device.upper()} 加载 BGE-M3 Embedding 模型...")
-        
+        print(f"[HARDWARE] Using {device.upper()} for BGE-M3 Embedding model...")
+
         # 初始化 BGEM3 Embedding，直接指向本地路径
         # BGE-M3 支持多语言和长文本，非常适合工程领域的复杂表达
         model_kwargs = {'device': device}
         if device == "cuda":
-            print("   -> (GPU 模式) 正在分配显存...")
-        
+            print("   -> (GPU mode) allocating memory...")
+
         if self.use_onnx:
             # 尝试使用 optimum 库加载 ONNX 模型
             try:
@@ -53,7 +65,7 @@ class VectorStoreManager:
             import torch
             model_kwargs['model_kwargs'] = {"torch_dtype": torch.float16}
             print("Enabled FP16 half-precision for embedding model to save memory.")
-            
+
         model_kwargs['trust_remote_code'] = True
         # 因为用户只有 .bin 文件，明确禁用 safetensors 格式检查
         model_kwargs['local_files_only'] = True
@@ -140,30 +152,62 @@ class VectorStoreManager:
             self.model_path = self.model_name
 
     def build_index(self, documents: List[Document]):
-        """基于给定的文档块构建并保存 Faiss 索引"""
+        """基于给定的文档块构建索引 (FAISS 本地 / Milvus 服务端)"""
         if not documents:
             print("No documents to index.")
             return
-            
-        print(f"Building FAISS index with {len(documents)} chunks...")
-        self.vector_store = FAISS.from_documents(documents, self.embeddings)
-        
-        # 确保目录存在
-        if not os.path.exists(self.store_dir):
-            os.makedirs(self.store_dir)
-            
-        self.vector_store.save_local(self.store_dir)
+
+        if self.use_milvus:
+            print(f"Building Milvus index with {len(documents)} chunks (host={self.milvus_host}:{self.milvus_port})...")
+            self.vector_store = Milvus.from_documents(
+                documents,
+                self.embeddings,
+                collection_name=self.milvus_collection,
+                connection_args={"host": self.milvus_host, "port": self.milvus_port},
+            )
+            print(f"Milvus index built in collection '{self.milvus_collection}'.")
+        else:
+            from langchain_community.vectorstores import FAISS
+            print(f"Building FAISS index with {len(documents)} chunks...")
+            self.vector_store = FAISS.from_documents(documents, self.embeddings)
+
+            if not os.path.exists(self.store_dir):
+                os.makedirs(self.store_dir)
+            self.vector_store.save_local(self.store_dir)
+            print(f"FAISS index built and saved to {self.store_dir}")
+
         self._save_hashes()
-        print(f"FAISS index built and saved to {self.store_dir}")
 
     def load_index(self):
-        """加载已有的 Faiss 索引，支持增量检索"""
-        if os.path.exists(self.store_dir) and os.path.exists(os.path.join(self.store_dir, "index.faiss")):
+        """加载已有的索引 (FAISS 本地 / Milvus 服务端)"""
+        if self.use_milvus:
+            try:
+                print(f"Connecting to Milvus (host={self.milvus_host}:{self.milvus_port}, collection={self.milvus_collection})...")
+                from pymilvus import utility, connections
+                connections.connect(host=self.milvus_host, port=self.milvus_port)
+                if utility.has_collection(self.milvus_collection):
+                    self.vector_store = Milvus(
+                        embedding_function=self.embeddings,
+                        collection_name=self.milvus_collection,
+                        connection_args={"host": self.milvus_host, "port": self.milvus_port},
+                        drop_old=False,
+                    )
+                    print("Milvus index loaded successfully.")
+                else:
+                    print(f"Milvus collection '{self.milvus_collection}' not found, will build new.")
+                    self.vector_store = None
+            except Exception as e:
+                print(f"Milvus connection failed: {e}")
+                print("Falling back to FAISS...")
+                self.use_milvus = False
+                self.load_index()  # retry as FAISS
+        elif os.path.exists(self.store_dir) and os.path.exists(os.path.join(self.store_dir, "index.faiss")):
+            from langchain_community.vectorstores import FAISS
             print(f"Loading FAISS index from {self.store_dir}...")
             self.vector_store = FAISS.load_local(
-                self.store_dir, 
-                self.embeddings, 
-                allow_dangerous_deserialization=True # 允许加载本地信任的索引
+                self.store_dir,
+                self.embeddings,
+                allow_dangerous_deserialization=True
             )
             print("FAISS index loaded successfully.")
         else:
@@ -171,21 +215,28 @@ class VectorStoreManager:
             self.vector_store = None
 
     def add_documents(self, documents: List[Document]):
-        """增量索引：添加新文档到现有索引"""
+        """增量索引：添加新文档到现有索引 (FAISS/Milvus)"""
         if not documents:
             return
-            
+
         if self.vector_store is None:
             self.build_index(documents)
         else:
-            print(f"Adding {len(documents)} NEW chunks to existing FAISS index...")
+            backend = "Milvus" if self.use_milvus else "FAISS"
+            print(f"Adding {len(documents)} NEW chunks to existing {backend} index...")
             self.vector_store.add_documents(documents)
-            self.vector_store.save_local(self.store_dir)
+            if not self.use_milvus:
+                self.vector_store.save_local(self.store_dir)
             self._save_hashes()
-            print("Documents added and index updated.")
+            print(f"Documents added and {backend} index updated.")
 
     def get_retriever(self, search_kwargs={"k": 5}):
-        """获取基础检索器"""
+        """
+        获取基础检索器
+        支持元数据过滤，例如:
+        search_kwargs={"k": 5, "filter": {"doc_category": "技术标准"}}
+        Milvus 原生支持 filter 下推，比 FAISS 的元数据过滤效率更高
+        """
         if self.vector_store is None:
             raise ValueError("Vector store is not initialized. Call load_index() or build_index() first.")
         return self.vector_store.as_retriever(search_kwargs=search_kwargs)
