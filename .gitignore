@@ -30,7 +30,7 @@ wheels/
 *.log
 rag_product_access.log
 
-# 图片文件
+# 图片/视频文件
 *.png
 *.jpg
 *.jpeg
@@ -39,6 +39,9 @@ rag_product_access.log
 *.ico
 *.svg
 *.webp
+
+# 视频演示（原始文件太大不提交）
+video/demo.mp4
 
 # 模型权重文件
 *.pt
