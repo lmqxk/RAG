@@ -35,6 +35,7 @@ rag_product_access.log
 *.jpg
 *.jpeg
 *.gif
+!video/output.gif
 *.bmp
 *.ico
 *.svg

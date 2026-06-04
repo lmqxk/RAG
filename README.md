@@ -8,7 +8,7 @@
 面向工程文档（土木、建筑、结构规范等）的生产级 RAG 系统。核心是一个**自定义的 LangGraph StateGraph**，由单一主 LLM 驱动，自主决策是否检索、评估结果质量、失败时重写查询，最终生成有依据的回答。
 
 <p align="center">
-  <video src="video/output.mp4" controls width="100%" alt="系统演示"></video>
+  <img src="video/output.gif" alt="系统演示" width="100%">
 </p>
 
 ## 特性
